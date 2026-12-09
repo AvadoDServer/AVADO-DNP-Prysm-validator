@@ -1,11 +1,11 @@
 version: '3.4'
 services:
   eth2validator.avado.dnp.dappnode.eth:
-    image: 'eth2validator.avado.dnp.dappnode.eth:0.0.85'
+    image: 'eth2validator.avado.dnp.dappnode.eth:0.0.86'
     build:
       context: ./build
       args:
-        VERSION: v7.3.3
+        VERSION: v7.4.0
     environment:
       - EXTRA_OPTS=
     volumes:
