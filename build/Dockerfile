@@ -35,7 +35,8 @@ RUN apt update && \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR  /usr/share/nginx
-COPY files/nginx.conf /etc/nginx
+COPY files/nginx.conf files/page-locations.conf https/https.conf.template /etc/nginx/
+COPY https/https-cert.sh /opt/
 
 # copy wizard & monitor
 COPY --from=builder /usr/src/wizard/build /usr/share/nginx/wizard
@@ -50,6 +51,14 @@ COPY files/start.sh /scripts/start.sh
 RUN chmod +x /scripts/start.sh
 
 COPY supervisord.conf /etc/supervisord.conf
+
+# The page's own name is the only one its https server answers to
+COPY wizard/src/consts.js /tmp/consts.js
+RUN HOST=$(sed -n 's#.*validator_url = "http://\([^:"]*\).*#\1#p' /tmp/consts.js) \
+    && echo "${HOST}" | grep -Eq '^[a-z0-9-]+\.my\.ava\.do$' \
+    && sed -i "s/@HOST@/${HOST}/g" /etc/nginx/https.conf.template \
+    && rm /tmp/consts.js \
+    && chmod a+x /opt/https-cert.sh && nginx -t -q
 
 WORKDIR /
 ENTRYPOINT ["supervisord", "--nodaemon", "--configuration", "/etc/supervisord.conf"]

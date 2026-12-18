@@ -6,6 +6,10 @@ import { confirmAlert } from 'react-confirm-alert';
 import 'react-confirm-alert/src/react-confirm-alert.css'; // Import css
 import { validator_url } from './consts';
 
+// On https a browser refuses the validator's http address: the page's own web
+// server forwards /api to it (build/https/https.conf.template)
+const api_url = window.location.protocol === "https:" ? `${window.location.origin}/api` : validator_url;
+
 const Validators = ({ network, apiToken }) => {
     const [validators, setValidators] = React.useState("");
 
@@ -19,7 +23,7 @@ const Validators = ({ network, apiToken }) => {
 
     const updateValidators = async () => {
         if (apiToken) {
-            return await axios.get(`${validator_url}/eth/v1/keystores`, {
+            return await axios.get(`${api_url}/eth/v1/keystores`, {
                 headers: {
                     Accept: "application/json",
                     Authorization: `Bearer ${apiToken}`
@@ -72,7 +76,7 @@ const Validators = ({ network, apiToken }) => {
     const removeValidator = (pubKey) => {
         //https://ethereum.github.io/keymanager-APIs/#/Local%20Key%20Manager/DeleteKeys
         const apiCall = async (pubKey) => {
-            return await axios.delete(`${validator_url}/eth/v1/keystores`, {
+            return await axios.delete(`${api_url}/eth/v1/keystores`, {
                 headers: { Authorization: `Bearer ${apiToken}` },
                 data: { pubkeys: [pubKey] }
             }).then((res) => {

@@ -1,0 +1,66 @@
+# The page on https://@HOST@, next to http://@HOST@:81.
+# https-cert.sh copies this file to /etc/nginx/https.d/ once the box's
+# *.my.ava.do certificate is there and good; until then the page is http only.
+#
+# A browser refuses http:// addresses on an https page, so the page reaches the
+# validator client (port 7500: the keys, with the token in /auth-token.txt)
+# through this server. Only the page itself gets through, to both.
+
+# Who is asking? Browsers name the page in Origin.
+map $http_origin $page_origin {
+    default foreign;
+    "" none;
+    "https://@HOST@" own;
+}
+
+# /api/: the page itself. Browsers send no Origin with a page's own GET, but
+# say in Sec-Fetch-Site whose request it is. Everything else is refused.
+map "$page_origin $request_method $http_sec_fetch_site" $api_refused {
+    default 1;
+    "~^own " 0;
+    "~^none (GET|HEAD) (same-origin|none)?$" 0;
+}
+
+map "$api_refused$uri" $token_refused {
+    default 0;
+    "~^1/auth-token\.txt" 1;
+}
+
+server {
+    listen      443 ssl;
+    server_name @HOST@;
+
+    ssl_certificate     /etc/nginx/https-certs/page.crt;
+    ssl_certificate_key /etc/nginx/https-certs/page.key;
+    ssl_protocols       TLSv1.2 TLSv1.3;
+    ssl_session_cache   shared:page:1m;
+
+    # DNS rebinding: a site that points its own name at the box still sends
+    # that name in Host
+    if ($host != "@HOST@") {
+        return 403;
+    }
+
+    if ($token_refused) {
+        return 403;
+    }
+
+    # The page, the same as on port 81
+    include /etc/nginx/page-locations.conf;
+
+    location /api/ {
+        if ($api_refused) {
+            return 403;
+        }
+        proxy_pass http://127.0.0.1:7500/;
+        proxy_http_version 1.1;
+        proxy_set_header Origin "";
+        proxy_set_header Referer "";
+        proxy_hide_header Access-Control-Allow-Origin;
+        # As on port 7500: no limit for a large import, and it can take minutes.
+        # Not buffered, so keystores and passwords are not written to a file.
+        client_max_body_size 0;
+        proxy_request_buffering off;
+        proxy_read_timeout 30m;
+    }
+}
