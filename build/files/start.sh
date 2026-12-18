@@ -1,7 +1,7 @@
 #!/bin/bash
 
 echo "Generating auth token"
-# Both commands below get this path: Prysm's own default moved in v7.3.3, and
+# Both commands below get this path: Prysm's own default moved in v7.3.2, and
 # then the page and the monitor had an empty token and showed no keys
 TOKENFILE=/root/.eth2validators/prysm-wallet-v2/auth-token
 mkdir -p "$(dirname "${TOKENFILE}")"
